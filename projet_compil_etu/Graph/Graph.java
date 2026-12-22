@@ -68,4 +68,12 @@ public abstract class Graph<T> {
         return s;
     }
 
+    /** 
+     * Renvoie la liste des sommets 
+     * @return  ArrayList<T>
+     */
+    public ArrayList<T> getVertices() {
+        return this.vertices;
+    }
+
 }
