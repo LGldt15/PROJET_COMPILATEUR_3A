@@ -2,7 +2,10 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 
+import org.antlr.runtime.TokenStream;
+import org.antlr.v4.parse.ANTLRParser.finallyClause_return;
 import org.antlr.v4.runtime.CharStreams;
+import org.antlr.v4.runtime.CommonTokenStream;
 
 import Asm.Program;
 
@@ -10,14 +13,13 @@ public class Main {
 	public static void main(String[] args) {
 		File input = new File("projet_compil_etu/input");
 		Path path = input.toPath();
+		grammarTCLLexer lexer;
 		try {
-		grammarTCLLexer lexer = new grammarTCLLexer(CharStreams.fromPath(path)); // analyse lexicale du fichier input
+		lexer = new grammarTCLLexer(CharStreams.fromPath(path)); // analyse lexicale du fichier input
 		} catch(IOException exception) {
 			System.out.println("Le fichier input n'a pas pu être ouvert par ANTLR");
 			return;
 		}
-		
-		/*
 		CommonTokenStream tokens = new CommonTokenStream(lexer); // récupération des terminaux
 		
 		
@@ -26,9 +28,7 @@ public class Main {
 		
 		TyperVisitor visitor = new TyperVisitor();
 		
-
 		visitor.visit(tree);
-		*/
 		
 	}
 };
