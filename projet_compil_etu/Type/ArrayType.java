@@ -34,20 +34,22 @@ public class ArrayType extends Type{
 
     @Override
     public boolean contains(UnknownType v) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'contains'");
+        if (tabType.equals(v)) {
+            return true;
+        }
+        return tabType.contains(v);
     }
 
-    @Override
     public boolean equals(Object t) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'equals'");
+        if (t instanceof ArrayType) {
+            return ((ArrayType)t).getTabType().equals(this.getTabType());
+        }
+        return false;
     }
 
     @Override
     public String toString() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'toString'");
+        return "Tableau de " + tabType.toString();
     }
 
     
