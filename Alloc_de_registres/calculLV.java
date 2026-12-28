@@ -8,14 +8,14 @@ import java.util.Set;
 import java.util.TreeSet;
 
 public class calculLV {
-    public static List<Map<String[], Set<String>>> calculLV (OrientedGraph<String[]> g) {
+    public static List<Map<List<String>, Set<String>>> calculLV (OrientedGraph<List<String>> g) {
 
-        Map<String[], Set<String>> gen = new HashMap<>();
-        Map<String[], Set<String>> kill = new HashMap<>();
-        Map<String[], Set<String>> entry = new HashMap<>();
-        Map<String[], Set<String>> exit = new HashMap<>();
+        Map<List<String>, Set<String>> gen = new HashMap<>();
+        Map<List<String>, Set<String>> kill = new HashMap<>();
+        Map<List<String>, Set<String>> entry = new HashMap<>();
+        Map<List<String>, Set<String>> exit = new HashMap<>();
 
-        for (String[] bloc : g.getVertices()) {
+        for (List<String> bloc : g.getVertices()) {
             gen.put(bloc, new TreeSet<>());
             kill.put(bloc, new TreeSet<>());
             entry.put(bloc, new TreeSet<>());
@@ -36,7 +36,7 @@ public class calculLV {
                         lire(mots[2], gen.get(bloc), kill.get(bloc)); 
                         kill.get(bloc).add(mots[1]);
                         break;
-                    case "JEQU": case "JSUP": case "JINF": // Ra Rb cible
+                    case "JMPEQU": case "JMPSUP": case "JMPINF": // Ra Rb cible
                         lire(mots[1], gen.get(bloc), kill.get(bloc));
                         lire(mots[2], gen.get(bloc), kill.get(bloc));
                         break;
@@ -51,9 +51,9 @@ public class calculLV {
         boolean change = true;
         while (change) {
             change = false;
-            for (String[] bloc : g.getVertices()) {
+            for (List<String> bloc : g.getVertices()) {
                 Set<String> sortie = new TreeSet<>();
-                for (String[] suivant : g.getOutNeighbors(bloc)) {
+                for (List<String> suivant : g.getOutNeighbors(bloc)) {
                     sortie.addAll(entry.get(suivant));
                 }
                 Set<String> entree = new TreeSet<>(sortie);
