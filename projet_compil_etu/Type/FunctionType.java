@@ -61,8 +61,20 @@ public class FunctionType extends Type {
 
     @Override
     public boolean equals(Object t) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'equals'");
+        if (t instanceof FunctionType) {
+            if (this.getNbArgs() == ((FunctionType)t).getNbArgs()) {
+                for (int i = 0; i < this.getNbArgs(); i++) {
+                    if (!this.getArgsType(i).equals(((FunctionType)t).getArgsType(i)) ) {
+                        return false;
+                    }
+                }
+                if (!this.getReturnType().equals(((FunctionType)t).getReturnType())) {
+                    return false;
+                }
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
