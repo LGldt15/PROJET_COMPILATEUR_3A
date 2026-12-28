@@ -40,14 +40,15 @@ public  class PrimitiveType extends Type {
 
     @Override
     public boolean equals(Object t) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'equals'");
+        if (t instanceof PrimitiveType) {
+            return this.getType() == ((PrimitiveType) t).getType();
+        }
+        return false;
     }
 
     @Override
     public String toString() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'toString'");
+        return this.type.toString();
     }
 
 }
