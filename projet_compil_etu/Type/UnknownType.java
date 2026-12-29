@@ -1,4 +1,5 @@
 package Type;
+import java.util.HashMap;
 import java.util.Map;
 
 import org.antlr.v4.runtime.ParserRuleContext;
@@ -72,8 +73,22 @@ public class UnknownType extends Type {
 
     @Override
     public Map<UnknownType, Type> unify(Type t) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'unify'");
+        Map<UnknownType, Type> resultMap = new HashMap<UnknownType, Type>();
+        if (t instanceof PrimitiveType) { //unification est symmétrique donc on réutilise le code
+            return ((PrimitiveType) t).unify(this);
+        }
+        if (t instanceof UnknownType) { //cas de deux types inconnus, tout le temps unifiables
+            resultMap.put(this,((UnknownType) t));
+            return resultMap;
+        }
+        if (t instanceof ArrayType || t instanceof FunctionType) { //unifiable seulement si t ne dépends pas de this
+            if (t.contains(this)) {
+                return null;
+            }
+            resultMap.put(this, t);
+            return resultMap;
+        }
+        return null; //cette ligne de code ne devrait jamais s'exécuter
     }
 
     @Override
