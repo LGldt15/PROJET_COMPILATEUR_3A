@@ -1,5 +1,6 @@
 package Type;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Map;
 
 public class FunctionType extends Type {
@@ -43,8 +44,31 @@ public class FunctionType extends Type {
 
     @Override
     public Map<UnknownType, Type> unify(Type t) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'unify'");
+        if (t instanceof PrimitiveType || t instanceof UnknownType || t instanceof ArrayType) {
+            return t.unify(this); //par symmétrie
+        }
+        if (t instanceof FunctionType) {
+            FunctionType f = (FunctionType) t;
+            if (f.getNbArgs() != this.getNbArgs()) { //le nombre d'arguments doit être égal
+                return null;
+            }
+            Map<UnknownType, Type> resultMap = new HashMap<UnknownType, Type>();
+            Map<UnknownType, Type> tempMap;
+            for (int i = 0; i<this.getNbArgs(); i++) {
+                tempMap = this.getArgsType(i).unify(f.getArgsType(i));
+                if (tempMap == null) { //si un des arguments n'est pas unifiable, les fonctions ne sont pas unifiables
+                    return null;
+                }
+                resultMap.putAll(tempMap);
+            }
+            tempMap = this.getReturnType().unify(f.getReturnType());
+            if (tempMap == null) { //si les types de retour ne sont pas unifiable, les fonctions ne sont pas unifiables
+                return null;
+            }
+            resultMap.putAll(tempMap);
+            return resultMap;
+        }
+        return null;//cette ligne de code ne devrait jamais s'exécuter mais est nécessaire à la compilation de ArrayType
     }
 
     @Override

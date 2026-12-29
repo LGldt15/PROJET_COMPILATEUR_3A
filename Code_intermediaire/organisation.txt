@@ -9,3 +9,6 @@ Répartition des fonctions 1 a 28:
 22 à 28: EOLE
 
 itérateur R commun pour pas foutre un gros bordel 
+
+
+on va tout push d un cou^p ou eviter tt conflit de merge
