@@ -98,21 +98,26 @@ public class UnknownType extends Type {
     }
 
     @Override
-    public boolean contains(UnknownType v) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'contains'");
+    public boolean contains(UnknownType v) { //un type variable ne dépends de rien
+        return false;
     }
 
     @Override
     public boolean equals(Object t) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'equals'");
+        if (t instanceof UnknownType) {
+            if (varName == ((UnknownType)t).varName && varIndex == ((UnknownType)t).varIndex) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
     public String toString() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'toString'");
+        String result = "Type variable ";
+        result += this.varName;
+        result += this.varIndex;
+        return result;
     }
 
     
