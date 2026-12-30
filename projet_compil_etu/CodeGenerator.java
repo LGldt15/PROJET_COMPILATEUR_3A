@@ -1,11 +1,26 @@
 import java.util.Map;
 
 import org.antlr.v4.runtime.tree.AbstractParseTreeVisitor;
+
+import Asm.CondJump;
+import Asm.JumpCall;
+import Asm.Mem;
 import Asm.Program;
+import Asm.UAL;
+import Asm.UALi;
 import Type.Type;
 import Type.UnknownType;
 
 public class CodeGenerator  extends AbstractParseTreeVisitor<Program> implements grammarTCLVisitor<Program> {
+
+
+    //constantes registre
+    private static final int SP=0;
+    private static final int R1=1;
+    private static final int R2=2;
+    private int J=0;
+    private static final int TAILLE_BLOC = 20; //taille des intervalles de tableau 
+    private static final int TP = 5; //prochaine case libre tableau p
 
     private Map<UnknownType,Type> types;
 
@@ -17,47 +32,141 @@ public class CodeGenerator  extends AbstractParseTreeVisitor<Program> implements
         this.types = types;
     }
 
-    @Override
+@Override
     public Program visitNegation(grammarTCLParser.NegationContext ctx) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'visitNegation'");
+        Program prog=new Program();
+
+        prog.addInstructions(visit(ctx.expr()));
+        prog.addInstruction(new Mem(Mem.Op.LD,R1,SP));
+        prog.addInstruction(new UALi(UALi.Op.XOR,R1, R1, 1));//comm c'est un boolean il vaus 0 ou 1 donc XOR avec 1 l inverse
+        prog.addInstruction(new Mem(Mem.Op.ST, R1, SP));
+        return prog;
     }
 
     @Override
     public Program visitComparison(grammarTCLParser.ComparisonContext ctx) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'visitComparison'");
+        
+        Program prog=new Program();
+        CondJump.Op op;
+        switch (ctx.op.getText()) {
+            case "<":
+                op=CondJump.Op.JINF;
+                break;
+            case ">":
+                op=CondJump.Op.JSUP;
+                break;
+            case "<=":
+                op=CondJump.Op.JIEQ;
+                break;
+            case ">=":
+                op=CondJump.Op.JSEQ;
+                break;
+            case "==":
+                op=CondJump.Op.JEQU; //sert a rien ici ca appele par visitEquality()
+                break;
+            case "!=":
+                op=CondJump.Op.JNEQ;//sert a rien ici ca appele par visitEquality()
+                break;
+        
+            default:
+                throw new UnsupportedOperationException("Not a valid comparisaon operator");
+        }
+        prog.addInstructions(visit(ctx.expr(0)));
+        prog.addInstructions(visit(ctx.expr(1)));
+        prog.addInstruction(new Mem(Mem.Op.LD,R2,SP));
+        prog.addInstruction(new UALi(UALi.Op.SUB,SP,SP,1));
+        prog.addInstruction(new Mem(Mem.Op.LD,R1,SP));
+
+        prog.addInstruction(new UAL(UAL.Op.XOR, 3, 3, 3));
+        prog.addInstruction(new UALi(UALi.Op.ADD, 3, 3, 1));
+        prog.addInstruction(new CondJump(op,R1,R2,"JUMP"+Integer.toString(J)));
+
+        prog.addInstruction(new UAL(UAL.Op.XOR, 3, 3, 3));
+        prog.addInstruction(new Mem(Mem.Op.ST, 3,SP));
+
+        prog.addInstruction(new Mem("JUMP"+Integer.toString(J),Mem.Op.ST,3,SP));
+
+        J++;
+        return prog;
     }
 
     @Override
     public Program visitOr(grammarTCLParser.OrContext ctx) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'visitOr'");
+        Program prog=new Program();
+
+        prog.addInstructions(visit(ctx.expr(0)));
+        prog.addInstructions(visit(ctx.expr(1)));
+        prog.addInstruction(new Mem(Mem.Op.LD,R1,SP));
+        prog.addInstruction(new UALi(UALi.Op.SUB,SP,SP,1));
+        prog.addInstruction(new Mem(Mem.Op.LD,R2,SP));
+        prog.addInstruction(new UAL(UAL.Op.OR,R1, R1, R2));//comm c'est un boolean il vaus 0 ou 1 donc XOR avec 1 l inverse
+        prog.addInstruction(new Mem(Mem.Op.ST, R1, SP));
+
+        return prog;
     }
 
     @Override
     public Program visitOpposite(grammarTCLParser.OppositeContext ctx) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'visitOpposite'");
+        Program prog=new Program();
+
+        prog.addInstructions(visit(ctx.expr()));
+        prog.addInstruction(new Mem(Mem.Op.LD,R1,SP));
+        prog.addInstruction(new UAL(UAL.Op.XOR, R2, R2, R2));
+        prog.addInstruction(new UAL(UAL.Op.SUB,R2,R2,R1));
+        prog.addInstruction(new Mem(Mem.Op.ST,R2,SP));
+        return prog;
     }
 
     @Override
-    public Program visitInteger(grammarTCLParser.IntegerContext ctx) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'visitInteger'");
+    public Program visitInteger(grammarTCLParser.IntegerContext ctx) {        
+        Program prog = new Program();
+        prog.addInstruction(new UALi(UALi.Op.ADD,SP,SP,1));
+        prog.addInstruction(new UAL(UAL.Op.XOR,R1,R1,R1));
+        prog.addInstruction(new UALi(UALi.Op.ADD, R1, R1, Integer.parseInt(ctx.INT().getText())));
+        prog.addInstruction(new Mem(Mem.Op.ST, R1, SP));
+        return prog;
     }
+
 
     @Override
     public Program visitTab_access(grammarTCLParser.Tab_accessContext ctx) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'visitTab_access'");
+        Program prog = new Program();
+        prog.addInstructions(visit(ctx.expr(0)));               // empile p
+        prog.addInstructions(visit(ctx.expr(1)));               // empile i
+
+        String boucle = "TAB_LOOP" + J;
+        String fin = "TAB_END" + J;
+        J++;
+
+        prog.addInstruction(new Mem(Mem.Op.LD, R2, SP));        // R2 = i
+        prog.addInstruction(new UALi(UALi.Op.SUB, SP, SP, 1));
+        prog.addInstruction(new Mem(Mem.Op.LD, R1, SP));        // R1 = p
+        prog.addInstruction(new UALi(UALi.Op.ADD, R1, R1, 1));  // R1 = premier bloc
+
+        prog.addInstruction(new UAL(UAL.Op.XOR, 3, 3, 3));
+        prog.addInstruction(new UALi(UALi.Op.ADD, 3, 3, TAILLE_BLOC)); // R3 = 10
+
+        // si i < 10, on est dans le bon bloc
+        prog.addInstruction(new CondJump(boucle, CondJump.Op.JINF, R2, 3, fin));
+        prog.addInstruction(new UALi(UALi.Op.ADD, 4, R1, TAILLE_BLOC)); // case "suivant"
+        prog.addInstruction(new Mem(Mem.Op.LD, R1, 4));         // bloc suivant
+        prog.addInstruction(new UALi(UALi.Op.SUB, R2, R2, TAILLE_BLOC));
+        prog.addInstruction(new JumpCall(JumpCall.Op.JMP, boucle));
+
+        prog.addInstruction(new UAL(fin, UAL.Op.ADD, R1, R1, R2)); // adresse de t[i]
+        prog.addInstruction(new Mem(Mem.Op.LD, R1, R1));        // R1 = t[i]
+        prog.addInstruction(new Mem(Mem.Op.ST, R1, SP));        // au sommet de la pile
+        return prog;
     }
 
     @Override
     public Program visitBrackets(grammarTCLParser.BracketsContext ctx) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'visitBrackets'");
+        return visit(ctx.expr());
     }
+
+
+    //LINA
+
 
     @Override
     public Program visitCall(grammarTCLParser.CallContext ctx) {
@@ -67,14 +176,34 @@ public class CodeGenerator  extends AbstractParseTreeVisitor<Program> implements
 
     @Override
     public Program visitBoolean(grammarTCLParser.BooleanContext ctx) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'visitBoolean'");
+        int val=0; //defaut false
+        Program prog = new Program();
+        prog.addInstruction(new UALi(UALi.Op.ADD,SP,SP,1));
+        prog.addInstruction(new UAL(UAL.Op.XOR,R1,R1,R1));
+        if(ctx.getText().equals("true")){
+            val=1;
+        } 
+        prog.addInstruction(new UALi(UALi.Op.ADD, R1, R1, val));
+        prog.addInstruction(new Mem(Mem.Op.ST, R1, SP));    
+        return prog;
     }
 
     @Override
     public Program visitAnd(grammarTCLParser.AndContext ctx) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'visitAnd'");
+        Program prog = new Program();
+        String end = "END" + J; 
+        J++;  
+
+        prog.addInstructions(visit(ctx.expr(0)));
+        prog.addInstruction(new Mem(Mem.Op.LD,R1,SP));
+        prog.addInstruction(new UAL(UAL.Op.XOR,R2,R2,R2));
+        prog.addInstruction(new CondJump(CondJump.Op.JEQU, R1, R2, end));
+        prog.addInstruction(new UALi(UALi.Op.SUB,SP,SP,1));
+        prog.addInstructions(visit(ctx.expr(1)));
+        prog.addInstruction(new UALi(end,UALi.Op.ADD,SP,SP,0));
+
+        
+        return prog;                   
     }
 
     @Override
@@ -84,23 +213,106 @@ public class CodeGenerator  extends AbstractParseTreeVisitor<Program> implements
     }
 
     @Override
+    
     public Program visitMultiplication(grammarTCLParser.MultiplicationContext ctx) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'visitMultiplication'");
+        Program prog = new Program();
+        String operateur = ctx.op.getText();
+
+        prog.addInstructions(visit(ctx.expr(0)));
+        prog.addInstructions(visit(ctx.expr(1)));
+
+        prog.addInstruction(new Mem(Mem.Op.LD, R1, SP));          // R1 = droite 
+        prog.addInstruction(new UALi(UALi.Op.SUB, SP, SP, 1));
+        prog.addInstruction(new Mem(Mem.Op.LD, R2, SP));          // R2 = gauche 
+
+        if (operateur.equals("*")) {
+            prog.addInstruction(new UAL(UAL.Op.MUL, 3, R2, R1));
+        } else {
+            String fin = "DIV_END" + J;
+            J++;
+            //gestion de l arrondi si signes differents 
+            prog.addInstruction(new UAL(UAL.Op.DIV, 3, R2, R1));  
+            prog.addInstruction(new UAL(UAL.Op.MUL, 4, 3, R1));   
+            prog.addInstruction(new CondJump(CondJump.Op.JEQU, 4, R2, fin));
+            prog.addInstruction(new UAL(UAL.Op.XOR, 4, R2, R1));  
+            prog.addInstruction(new UAL(UAL.Op.XOR, 6, 6, 6));    
+            prog.addInstruction(new CondJump(CondJump.Op.JSEQ, 4, 6, fin)); 
+            prog.addInstruction(new UALi(UALi.Op.ADD, 3, 3, 1));  
+            prog.addInstruction(new UALi(fin, UALi.Op.ADD, 3, 3, 0));
+
+            if (operateur.equals("%")) {
+                prog.addInstruction(new UAL(UAL.Op.MUL, 4, 3, R1));  
+                prog.addInstruction(new UAL(UAL.Op.SUB, 3, R2, 4));  
+            }
+        }
+
+        prog.addInstruction(new Mem(Mem.Op.ST, 3, SP));
+        return prog;
     }
 
     @Override
     public Program visitEquality(grammarTCLParser.EqualityContext ctx) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'visitEquality'");
+         
+        Program prog=new Program();
+        CondJump.Op op;
+        switch (ctx.op.getText()) {
+            case "==":
+                op=CondJump.Op.JEQU; 
+                break;
+            case "!=":
+                op=CondJump.Op.JNEQ;
+                break;
+        default:
+            throw new UnsupportedOperationException("Unimplemented method 'visitEquality'");
+        }
+        prog.addInstructions(visit(ctx.expr(0)));
+        prog.addInstructions(visit(ctx.expr(1)));
+        prog.addInstruction(new Mem(Mem.Op.LD,R2,SP));
+        prog.addInstruction(new UALi(UALi.Op.SUB,SP,SP,1));
+        prog.addInstruction(new Mem(Mem.Op.LD,R1,SP));
+        prog.addInstruction(new UAL(UAL.Op.XOR, 3, 3, 3));
+        prog.addInstruction(new UALi(UALi.Op.ADD, 3, 3, 1));
+        prog.addInstruction(new CondJump(op,R1,R2,"JUMP"+Integer.toString(J)));
+        prog.addInstruction(new UAL(UAL.Op.XOR, 3, 3, 3));
+        prog.addInstruction(new Mem("JUMP"+Integer.toString(J),Mem.Op.ST,3,SP));
+
+        J++;
+
+        return prog;
     }
 
     @Override
     public Program visitTab_initialization(grammarTCLParser.Tab_initializationContext ctx) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'visitTab_initialization'");
-    }
+        Program prog = new Program();
+        int n = ctx.expr().size();
+        for(int i =0; i<n; i++){
+            prog.addInstructions(visit(ctx.expr(i)));
+        }
+        for (int k = n-1; k < n-1; k--) {
+            prog.addInstruction(new Mem(Mem.Op.LD, R1, SP)); 
+            prog.addInstruction(new UALi(UALi.Op.SUB, SP, SP, 1));
+            prog.addInstruction(new UALi(UALi.Op.ADD, R2, TP, 1 + k));  
+            prog.addInstruction(new Mem(Mem.Op.ST, R1, R2));
 
+        }
+    prog.addInstruction(new UAL(UAL.Op.XOR, R1, R1, R1));
+    prog.addInstruction(new UALi(UALi.Op.ADD, R1, R1, n));
+    prog.addInstruction(new Mem(Mem.Op.ST, R1, TP));
+
+   
+    prog.addInstruction(new UAL(UAL.Op.XOR, R1, R1, R1));
+    prog.addInstruction(new UALi(UALi.Op.ADD, R2, TP, TAILLE_BLOC + 1));
+    prog.addInstruction(new Mem(Mem.Op.ST, R1, R2));
+
+    prog.addInstruction(new UALi(UALi.Op.ADD, SP, SP, 1));
+    prog.addInstruction(new Mem(Mem.Op.ST, TP, SP));
+
+    
+    prog.addInstruction(new UALi(UALi.Op.ADD, TP, TP, TAILLE_BLOC + 2));
+
+        return prog;
+    }
+//lina fin
     @Override
     public Program visitAddition(grammarTCLParser.AdditionContext ctx) {
         // TODO Auto-generated method stub

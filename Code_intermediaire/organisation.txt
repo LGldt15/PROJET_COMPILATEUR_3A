@@ -1,0 +1,14 @@
+Répartition des fonctions 1 a 28:
+
+1 à 7: NICO
+
+8 à 14: LINA
+
+15 à 21: ADEMO LE SANG 
+
+22 à 28: EOLE
+
+itérateur R commun pour pas foutre un gros bordel 
+
+
+on va tout push d un cou^p ou eviter tt conflit de merge
