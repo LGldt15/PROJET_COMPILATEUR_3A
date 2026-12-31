@@ -1,4 +1,5 @@
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
@@ -184,10 +185,43 @@ public class CodeGenerator extends AbstractParseTreeVisitor<Program> implements 
 
     @Override
     public Program visitCall(grammarTCLParser.CallContext ctx) {
+        Program prog = new Program();
+        List<Integer> aSave = new ArrayList<>();
+        String nom = ctx.VAR().getText();
+        int n = ctx.expr().size();
+
+        for (Map<String,Variable> bloc : blocs) {
+            for(Variable v : bloc.values()){
+                aSave.add(v.reg);
+
+            }
+        }
+
+        for (int i = 0; i < aSave.size(); i++) {
+            prog.addInstruction(new UALi(UALi.Op.ADD, SP, SP, 1));
+            prog.addInstruction(new Mem(Mem.Op.ST, aSave.get(i) , SP));
+        }
+        //empil args
+        for (int i = 0; i < n; i++) {
+            prog.addInstructions(visit(ctx.expr(i)));
+        }
+        //appel fct
+        prog.addInstruction(new JumpCall(JumpCall.Op.CALL, nom));
+
+        prog.addInstruction(new Mem(Mem.Op.LD, R1, SP));
+        prog.addInstruction(new UALi(UALi.Op.SUB,SP,SP,1));
+
+        //depil
+        for (int i = aSave.size()-1; i >=0; i--) {
+            prog.addInstruction(new Mem(Mem.Op.LD, aSave.get(i), SP));
+            prog.addInstruction(new UALi(UALi.Op.SUB,SP,SP,1));
+            
+        }
+
+        prog.addInstruction(new UALi(UALi.Op.ADD, SP, SP, 1));
+        prog.addInstruction(new Mem(Mem.Op.ST, R1 , SP));
         
-
-
-        throw new UnsupportedOperationException("Unimplemented method 'visitCall'");
+        return prog;
     }
 
     @Override
