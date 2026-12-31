@@ -3,4 +3,6 @@
 
 out/
 .idea/
-*.vscode/
+.vscode/
+
+PROJET_COMPILATEUR_3A.iml

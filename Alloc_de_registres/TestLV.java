@@ -12,21 +12,15 @@ public class TestLV {
             chemin = args[0];
         }
 
-        OrientedGraph<List<String>> g = new GrapheFlotControle(chemin).getGraphe();
+        OrientedGraph<Bloc> g = new GrapheFlotControle(chemin).getGraphe();
 
-        List<Map<List<String>, Set<String>>> res = calculLV.calculLV(g);
+        List<Map<Bloc, Set<String>>> res = calculLV.calculLV(g);
 
-        List<List<String>> blocs = g.getVertices();
-        for (int i = 0; i < blocs.size(); i++) {
-            List<String> bloc = blocs.get(i);
-            System.out.println("B" + i + " : " + bloc);
-            System.out.print("   successeurs :");
-            for (List<String> suivant : g.getOutNeighbors(bloc)) {
-                for (int j = 0; j < blocs.size(); j++) {
-                    if (blocs.get(j) == suivant) {
-                        System.out.print(" B" + j);
-                    }
-                }
+        for (Bloc bloc  : g.getVertices()) {
+            System.out.println("B" + bloc.id() + " : " + bloc);
+            System.out.print("   Successeurs :");
+            for (Bloc suivant : g.getOutNeighbors(bloc)) {
+                System.out.print(" B" + suivant.id());
             }
             System.out.println();
             System.out.println("   LVentry = " + res.get(0).get(bloc));
