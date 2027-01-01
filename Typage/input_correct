@@ -1,0 +1,21 @@
+auto f(auto x) {
+    auto[] result;
+    result[0] = x;
+    return result;
+}
+
+int main() {
+    int x = 4;
+    int[] y = f(x);
+    bool b = true;
+    bool[] c = f(b);
+    while (x > 0) {
+        bool y;
+        print(x);
+        y = (x%2 == 0);
+        if (y) {
+            print(x+1);
+        }
+        x -= 1;
+    }
+}
