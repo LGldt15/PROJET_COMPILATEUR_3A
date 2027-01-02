@@ -8,7 +8,7 @@ import java.nio.file.Path;
 import java.util.*;
 
 public class GrapheFlotControle {
-    private OrientedGraph<List<String>> graphe;
+    private OrientedGraph<Bloc> graphe;
     private final String chemin;
     private List<String> lignes;
     private static final boolean DEBUG = true;
@@ -16,14 +16,14 @@ public class GrapheFlotControle {
 
     public GrapheFlotControle(String chemin) {
         this.chemin = chemin;
-        graphe = new OrientedGraph<List<String>>();
+        graphe = new OrientedGraph<Bloc>();
         if (lireFichier()) {
             Set<Integer> premierElementBloc = new TreeSet<>(); //Un set pour éviter les doublons qu'on aurait avec un ArrayList
             premierElementBloc.add(0);
             // 1. Calcul des indices des premiers éléments de blocs
             for (int i = 0; i < lignes.size(); i++) {
                 String[] ligne = lireLigne(i).strip().split("\\s+");
-                if (ligne[0].contains("JMP")) {
+                if (ligne[0].charAt(0) == 'J') {
                     if (lireLigne(i + 1) != null) {
                         premierElementBloc.add(i + 1);
                     }
@@ -45,43 +45,33 @@ public class GrapheFlotControle {
                 }
             }
             blocs.add(blocsTmp);
-            // 3. Dictionnaire correspondant
-            Map<Integer, List<String>> corres = new HashMap<>();
-            for (int premiereLigneBloc : premierElementBloc) {
-                corres.put(premiereLigneBloc, blocs.get(recherchePremiereLigne(blocs, premiereLigneBloc)));
-            }
-            if (DEBUG) {afficherBlocs(corres);}
-            // 4. Création des noeuds
-            for (Map.Entry<Integer, List<String>> entree : corres.entrySet()) {
-                graphe.addVertex(entree.getValue());
-            }
-            // 5. Arêtes
+            // 3. Creation des noeuds
+            Map<Integer, Bloc> corres = new HashMap<>();
+            List<Bloc> noeuds = new ArrayList<>();
+            int ligne = 0;
             for (int i = 0; i < blocs.size(); i++) {
-                List<String> bloc = blocs.get(i);
-                String[] derniereLigne = bloc.get(bloc.size() - 1).strip().split("\\s+");
+                Bloc bloc = new Bloc(i, blocs.get(i));
+                noeuds.add(bloc);
+                corres.put(ligne, bloc);
+                graphe.addVertex(bloc);
+                ligne += blocs.get(i).size();
+            }
+            // 4. Arêtes
+            for (int i = 0; i < noeuds.size(); i++) {
+                Bloc bloc = noeuds.get(i);
+                String[] derniereLigne = bloc.lignes().get(bloc.lignes().size() - 1).strip().split("\\s+");
                 if (derniereLigne[0].equals("JMP")) {
                     graphe.addEdge(bloc, corres.get(Integer.parseInt(derniereLigne[1]) - INDICE_PREMIERE_LIGNE));
                 } else {
-                    if (derniereLigne[0].contains("JMP")) {
+                    if (derniereLigne[0].charAt(0) == 'J') {
                         graphe.addEdge(bloc, corres.get(Integer.parseInt(derniereLigne[3]) - INDICE_PREMIERE_LIGNE));
                     }
                     if (i + 1 < blocs.size()) {
-                        graphe.addEdge(bloc, blocs.get(i + 1));
+                        graphe.addEdge(bloc, noeuds.get(i + 1));
                     }
                 }
             }
         }
-    }
-
-    private int recherchePremiereLigne(List<List<String>> blocs, int indicePremiereLigne) {
-        int somme = 0;
-        for (int i = 0; i < blocs.size(); i++) {
-            somme += blocs.get(i).size();
-            if (indicePremiereLigne < somme) {
-                return i;
-            }
-        }
-        return -1;
     }
 
     private boolean lireFichier() { //Retourne false si le fichier est vide
@@ -100,16 +90,7 @@ public class GrapheFlotControle {
         return lignes.get(n);
     }
 
-    private void afficherBlocs(Map<Integer, List<String>> corres) {
-        for (Map.Entry<Integer, List<String>> entree : corres.entrySet()) {
-            for (String ligne : entree.getValue()) {
-                System.out.println(ligne);
-            }
-            System.out.print("\n");
-        }
-    }
-
-    public OrientedGraph<List<String>> getGraphe() {
+    public OrientedGraph<Bloc> getGraphe() {
         return graphe;
     }
 
