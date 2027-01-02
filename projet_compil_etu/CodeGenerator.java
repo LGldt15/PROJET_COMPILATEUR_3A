@@ -641,6 +641,7 @@ public class CodeGenerator extends AbstractParseTreeVisitor<Program> implements 
 
     //DEBUT EOLE
 
+      
         @Override
     public Program visitIf(grammarTCLParser.IfContext ctx) {
 
@@ -649,8 +650,12 @@ public class CodeGenerator extends AbstractParseTreeVisitor<Program> implements 
         String labelEnd = "ENDIF_" + ctx.start.getTokenIndex();
 
         prog.addInstructions(visit(ctx.expr()));
+        int valeur = nbRegistres;
+        nbRegistres++;
+        prog.addInstruction(new Mem(Mem.Op.LD, valeur, SP));
+        prog.addInstruction(new UALi(UALi.Op.SUB, SP, SP, 1));
         prog.addInstruction(new UAL(UAL.Op.XOR,nbRegistres,nbRegistres,nbRegistres));
-        prog.addInstruction(new CondJump(CondJump.Op.JEQU, nbRegistres, nbRegistres-1, labelElse));
+        prog.addInstruction(new CondJump(CondJump.Op.JEQU, valeur, nbRegistres-1, labelElse));
         nbRegistres = nbRegistres+1;
         prog.addInstructions(visit(ctx.instr(0)));
 
@@ -672,8 +677,12 @@ public class CodeGenerator extends AbstractParseTreeVisitor<Program> implements 
         String labelstart = "STARTWHILE_" + ctx.start.getTokenIndex();
         prog.addInstruction(new UAL(labelstart, UAL.Op.XOR, nbRegistres, nbRegistres, nbRegistres));
         prog.addInstructions(visit(ctx.expr()));
-        prog.addInstruction(new UAL(UAL.Op.XOR, nbRegistres,nbRegistres, nbRegistres));
-        prog.addInstruction(new CondJump(CondJump.Op.JEQU, nbRegistres-1, nbRegistres, labelEnd));
+        int valeur = nbRegistres;
+        nbRegistres++;
+        prog.addInstruction(new Mem(Mem.Op.LD, valeur, SP));
+        prog.addInstruction(new UALi(UALi.Op.SUB, SP, SP, 1));
+        prog.addInstruction(new UAL(UAL.Op.XOR,nbRegistres,nbRegistres,nbRegistres));
+        prog.addInstruction(new CondJump(CondJump.Op.JEQU, valeur, nbRegistres-1, labelEnd));
         nbRegistres= nbRegistres+1;
         prog.addInstructions(visit(ctx.instr()));
         prog.addInstruction(new JumpCall(JumpCall.Op.JMP,labelstart));
@@ -687,9 +696,13 @@ public class CodeGenerator extends AbstractParseTreeVisitor<Program> implements 
         String labelEnd = "ENDFOR_" + ctx.start.getTokenIndex();
         String labelstart = "STARTFOR_" + ctx.start.getTokenIndex();
         prog.addInstructions(visit(ctx.instr(0)));
-        prog.addInstruction(new UAL(labelstart, UAL.Op.XOR, nbRegistres, nbRegistres,nbRegistres));
         prog.addInstructions(visit(ctx.expr()));
-        prog.addInstruction(new CondJump(CondJump.Op.JEQU, nbRegistres-1, nbRegistres, labelEnd));
+        int valeur = nbRegistres;
+        nbRegistres++;
+        prog.addInstruction(new Mem(Mem.Op.LD, valeur, SP));
+        prog.addInstruction(new UALi(UALi.Op.SUB, SP, SP, 1));
+        prog.addInstruction(new UAL(UAL.Op.XOR,nbRegistres,nbRegistres,nbRegistres));
+        prog.addInstruction(new CondJump(CondJump.Op.JEQU, valeur, nbRegistres-1, labelEnd));
         nbRegistres=nbRegistres+1;
         prog.addInstructions(visit(ctx.instr(2)));
         prog.addInstructions(visit(ctx.instr(1)));
@@ -704,6 +717,7 @@ public class CodeGenerator extends AbstractParseTreeVisitor<Program> implements 
         Program prog = new Program();
         prog.addInstructions(visit(ctx.expr()));
         prog.addInstruction(new Mem(Mem.Op.ST,nbRegistres,0));
+        prog.addInstruction(new UALi(UALi.Op.ADD, SP, SP, 1));
         prog.addInstruction(new Ret());
         return prog;
     }
@@ -740,6 +754,7 @@ public class CodeGenerator extends AbstractParseTreeVisitor<Program> implements 
             blocs.peek().put(nom2, v2);
             prog.addInstruction(new Mem(Mem.Op.LD, v2.reg, 0));
             prog.addInstruction(new UALi(UALi.Op.SUB, 0, 0, 1));
+            i++;
         }
         prog.addInstructions(visit(ctx.core_fct()));
         return prog;
@@ -756,7 +771,6 @@ public class CodeGenerator extends AbstractParseTreeVisitor<Program> implements 
         prog.addInstructions(visit(ctx.core_fct()));
         return prog;
     }
-
 
 }
 
